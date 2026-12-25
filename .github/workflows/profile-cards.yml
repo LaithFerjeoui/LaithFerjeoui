@@ -1,0 +1,56 @@
+name: Profile cards
+
+# Regenerates the README's stats, top-languages and activity cards from live GitHub data.
+on:
+  schedule:
+    - cron: "17 3 * * *" # daily
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/profile-cards.yml"
+      - "scripts/**"
+
+permissions:
+  contents: write
+
+jobs:
+  cards:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      # A failed fetch leaves yesterday's card in place instead of writing an error card.
+      - name: GitHub stats
+        uses: stats-organization/github-readme-stats-action@v2
+        continue-on-error: true
+        with:
+          card: stats
+          options: "username=LaithFerjeoui&show_icons=true&include_all_commits=true&hide_border=true&border_radius=10&bg_color=07070a&title_color=fff3d6&text_color=c9d1d9&icon_color=8fb4ff&ring_color=ffc874"
+          path: profile/stats.svg
+          token: ${{ secrets.GITHUB_TOKEN }}
+          fail_on_error: true
+
+      - name: Top languages
+        uses: stats-organization/github-readme-stats-action@v2
+        continue-on-error: true
+        with:
+          card: top-langs
+          options: "username=LaithFerjeoui&layout=compact&langs_count=8&hide_border=true&border_radius=10&bg_color=07070a&title_color=fff3d6&text_color=c9d1d9"
+          path: profile/top-langs.svg
+          token: ${{ secrets.GITHUB_TOKEN }}
+          fail_on_error: true
+
+      - name: Contribution activity and overall contributions
+        continue-on-error: true
+        run: python3 scripts/activity.py LaithFerjeoui profile/activity.svg profile/contributions.svg
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add profile/*.svg
+          git commit -m "Update profile cards" || exit 0
+          git push
